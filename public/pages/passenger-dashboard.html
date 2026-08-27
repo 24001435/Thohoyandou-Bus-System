@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passenger Dashboard – Thohoyandou Bus System</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <div id="navbarMount"></div>
+
+  <!-- HERO BANNER -->
+  <div class="hero-banner">
+    <div class="hero-content">
+      <h1 id="heroWelcome">Welcome back!</h1>
+      <p id="heroSubtitle">Track your buses and stay updated with real-time information</p>
+    </div>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="quick-actions">
+    <div class="quick-action-card" onclick="openBookModal()">
+      <div class="qa-left">
+        <div class="qa-icon"></div>
+        <div class="qa-text"><h4>Book Ticket</h4><span>Reserve your seat</span></div>
+      </div>
+      <span class="qa-arrow">›</span>
+    </div>
+    <div class="quick-action-card" onclick="switchTab('schedule')">
+      <div class="qa-left">
+        <div class="qa-icon"></div>
+        <div class="qa-text"><h4>View Schedule</h4><span>Full timetable</span></div>
+      </div>
+      <span class="qa-arrow">›</span>
+    </div>
+    <div class="quick-action-card" onclick="switchTab('mytrips')">
+      <div class="qa-left">
+        <div class="qa-icon"></div>
+        <div class="qa-text"><h4>My Trips</h4><span>Trip history</span></div>
+      </div>
+      <span class="qa-arrow">›</span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-container">
+    <button class="tab-btn active" id="tab-buses" onclick="switchTab('buses')">View Buses</button>
+    <button class="tab-btn" id="tab-alerts" onclick="switchTab('alerts')">
+      Departure Alerts <span class="tab-badge" id="alertCount">3</span>
+    </button>
+    <button class="tab-btn" id="tab-tracking" onclick="switchTab('tracking')">Live Tracking</button>
+    <button class="tab-btn" id="tab-schedule" onclick="switchTab('schedule')">Schedule</button>
+    <button class="tab-btn" id="tab-mytrips" onclick="switchTab('mytrips')">My Trips</button>
+  </div>
+
+  <!-- TAB CONTENT -->
+  <div class="main-content">
+
+    <!-- BUSES TAB -->
+    <div class="tab-content active" id="content-buses">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search by route or destination..." oninput="filterBuses(this.value)" id="busSearch" />
+      </div>
+      <div class="buses-grid" id="busesGrid"></div>
+    </div>
+
+    <!-- ALERTS TAB -->
+    <div class="tab-content" id="content-alerts">
+      <div class="page-header">
+        <div><h2>Departure Alerts</h2><p>Upcoming departures and travel notifications</p></div>
+      </div>
+      <div id="alertsList"></div>
+    </div>
+
+    <!-- LIVE TRACKING TAB -->
+    <div class="tab-content" id="content-tracking">
+      <div class="page-header">
+        <div><h2>Live Tracking</h2><p>Real-time bus positions on the map</p></div>
+      </div>
+      <!-- Google Maps Integration -->
+      <!-- STEP 1: Replace YOUR_GOOGLE_MAPS_API_KEY below with your actual key -->
+      <!-- STEP 2: Get key at https://console.cloud.google.com → APIs → Maps JavaScript API -->
+      <!-- <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap" async defer></script> -->
+      <div class="map-container">
+        <div class="map-header">
+          <h3>🗺️ Thohoyandou Region – Live Bus Positions</h3>
+          <span style="font-size:13px;color:#6b7280;" id="mapLastUpdated">Updated just now</span>
+        </div>
+        <div class="map-area" id="mapArea">
+          <!-- Bus markers shown when Google Maps is NOT loaded -->
+          <div id="fallbackMap" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <div class="bus-marker" style="left:35%;top:38%;" title="Route 1 – On Time"><div class="bus-marker-label">R1 ✓</div>🚌</div>
+            <div class="bus-marker delayed" style="left:55%;top:56%;" title="Route 2 – Delayed"><div class="bus-marker-label">R2 ⚠</div>🚌</div>
+            <div class="bus-marker" style="left:26%;top:62%;" title="Route 3 – On Time"><div class="bus-marker-label">R3 ✓</div>🚌</div>
+            <div class="bus-marker" style="left:70%;top:33%;" title="Route 4 – On Time"><div class="bus-marker-label">R4 ✓</div>🚌</div>
+            <div style="text-align:center;margin-top:60px;pointer-events:none;">
+              <div style="font-size:40px;margin-bottom:10px;">🗺️</div>
+              <p style="color:#6b7280;font-size:14px;">Live map: Thohoyandou – Sibasa – Makwarela – Malamulele</p>
+              <div style="margin-top:10px;background:rgba(255,255,255,0.9);border:1px solid #e5e7eb;border-radius:8px;padding:10px 16px;display:inline-block;">
+                <p style="font-size:12px;color:#374151;font-weight:600;">🔑 To enable Google Maps live tracking:</p>
+                <p style="font-size:11px;color:#6b7280;margin-top:4px;">1. Get API key at console.cloud.google.com</p>
+                <p style="font-size:11px;color:#6b7280;">2. Enable "Maps JavaScript API"</p>
+                <p style="font-size:11px;color:#6b7280;">3. Uncomment the script tag above this map</p>
+                <p style="font-size:11px;color:#6b7280;">4. Replace YOUR_GOOGLE_MAPS_API_KEY</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:20px;">
+        <h3 style="font-family:'Outfit',sans-serif;font-size:16px;margin-bottom:12px;">Traffic Conditions</h3>
+        <div id="congestionList"></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE TAB -->
+    <div class="tab-content" id="content-schedule">
+      <div class="page-header">
+        <div><h2>Full Schedule</h2><p>All departure times by route</p></div>
+      </div>
+      <div id="scheduleContent"></div>
+    </div>
+
+    <!-- MY TRIPS TAB -->
+    <div class="tab-content" id="content-mytrips">
+      <div class="page-header">
+        <div><h2>My Trips</h2><p>Your booking history and upcoming trips</p></div>
+      </div>
+      <div id="myTripsContent"></div>
+    </div>
+
+  </div>
+
+  <!-- BOOK MODAL -->
+  <div class="modal-overlay" id="bookModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🎫 Book a Ticket</h3>
+        <button class="modal-close" onclick="closeModal('bookModal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Select Route</label>
+        <select class="form-control" id="bookRoute">
+          <option value="">— Choose a route —</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Departure Date</label>
+          <input type="date" class="form-control" id="bookDate" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departure Time</label>
+          <select class="form-control" id="bookTime">
+            <option value="">— Select route first —</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Number of Seats</label>
+        <input type="number" class="form-control" id="bookSeats" min="1" max="10" value="1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Passenger Name</label>
+        <input type="text" class="form-control" id="bookName" placeholder="Full name" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('bookModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmBooking()">Confirm Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="../js/data.js"></script>
+  <script>
+    const session = TBS.requireAuth('passenger');
+    document.getElementById('navbarMount').innerHTML = TBS.navbar('passenger','Passenger Dashboard');
+    document.getElementById('heroWelcome').textContent = `Welcome back, ${session.firstName}!`;
+    document.getElementById('heroSubtitle').textContent =
+      `Logged in at ${session.loginTimeFormatted} · ${session.loginDateFormatted}`;
+
+    // ── STATE ──────────────────────────────────────────────────────
+    let buses = [], routes = [], myTickets = [], troubles = [];
+
+    // ── INIT ──────────────────────────────────────────────────────
+    async function init() {
+      try {
+        const [b, r, t, tr] = await Promise.all([
+          TBS.getAvailableBuses(),
+          TBS.getRoutes(),
+          TBS.getTickets(),
+          TBS.getTroubles(),
+        ]);
+        buses     = b.data || [];
+        routes    = r.data || [];
+        myTickets = t.data || [];
+        troubles  = tr.data || [];
+      } catch(e) {
+        TBS.toast('Failed to load data: ' + e.message, 'error');
+      }
+
+      document.getElementById('heroStats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon">🚌</div><div class="stat-value">${buses.length}</div><div class="stat-label">Available Now</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${troubles.filter(t=>!t.resolved).length}</div><div class="stat-label">Alerts</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">95%</div><div class="stat-label">On Time</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value" id="myTicketCount">${myTickets.length}</div><div class="stat-label">My Tickets</div></div>
+      `;
+
+      renderBuses();
+      renderAlerts();
+      renderSchedule();
+      renderCongestion();
+      renderMyTrips();
+      populateBookModal();
+    }
+
+    init();
+
+    // ── BUSES ──────────────────────────────────────────────────────
+    function renderBuses(filter='') {
+      const grid = document.getElementById('busesGrid');
+      const filtered = buses.filter(b =>
+        (b.route_name||'').toLowerCase().includes(filter.toLowerCase()) ||
+        (b.destination||'').toLowerCase().includes(filter.toLowerCase())
+      );
+      if (!filtered.length) { grid.innerHTML = '<p style="color:#9ca3af;font-size:14px;padding:16px;">No buses available right now.</p>'; return; }
+      grid.innerHTML = filtered.map(b => `
+        <div class="bus-card">
+          <div class="bus-card-header">
+            <div class="bus-identity">
+              <div class="bus-icon-wrap">🚌</div>
+              <div>
+                <h3>${b.route_name}</h3>
+                <div class="bus-dest">📍 ${b.destination}</div>
+              </div>
+            </div>
+            ${TBS.getStatusBadge(b.status)}
+          </div>
+          <div class="bus-card-footer">
+            <span class="next-dep"> ${b.available_seats} seats available</span>
+            <div class="seats-info">
+              <button class="btn btn-primary" onclick="openBookModal('${b.id}')">Book</button>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    function filterBuses(v) { renderBuses(v); }
+
+    // ── ALERTS ──────────────────────────────────────────────────────
+    function renderAlerts() {
+      const list = document.getElementById('alertsList');
+      const typeMap = { Delayed:'⚠️', Breakdown:'🔴', Congestion:'🟡', Other:'ℹ️' };
+      const sevMap  = { Delayed:'alert-danger', Breakdown:'alert-danger', Congestion:'' };
+      const active  = troubles.filter(t => !t.resolved);
+
+      list.innerHTML = `
+        <h3 style="font-family:'Outfit',sans-serif;font-size:15px;margin-bottom:12px;color:#374151;">⚠️ Active Trouble & Delays</h3>
+        ${active.length ? active.map(a=>`
+          <div class="alert-card ${sevMap[a.type]||''}">
+            <div class="alert-icon">${typeMap[a.type]||'⚠️'}</div>
+            <div class="alert-body">
+              <h4>${a.type} – Bus ${a.bus_id}</h4>
+              <p>${a.message}</p>
+              ${a.location?`<div class="alert-time">📍 ${a.location}</div>`:''}
+              <div class="alert-time">${a.created_at}</div>
+            </div>
+          </div>`).join('') : '<p style="color:#9ca3af;padding:16px;">No active alerts right now.</p>'}
+      `;
+      document.getElementById('alertCount').textContent = active.length;
+    }
+
+    // ── SCHEDULE ──────────────────────────────────────────────────
+    function renderSchedule() {
+      const el = document.getElementById('scheduleContent');
+      if (!routes.length) { el.innerHTML = '<p style="color:#9ca3af;padding:16px;">No routes available yet.</p>'; return; }
+      el.innerHTML = routes.map(r => {
+        const stops = (() => { try { return JSON.parse(r.stops); } catch(e) { return [r.stops]; } })();
+        const times = (() => { try { return JSON.parse(r.dep_times); } catch(e) { return [r.dep_times]; } })();
+        return `
+        <div style="margin-bottom:24px;">
+          <h3 style="font-family:'Outfit',sans-serif;font-size:16px;margin-bottom:10px;">
+            ${r.name} <span style="font-size:13px;color:#6b7280;font-weight:400;">→ ${r.destination} · ${r.duration_min} min</span>
+          </h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Departure Time</th><th>Stops</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                ${times.map((t,i) => `
+                  <tr>
+                    <td><strong>${t}</strong></td>
+                    <td style="color:#6b7280;font-size:12px;">${stops.join(' → ')}</td>
+                    <td>${TBS.getStatusBadge(i===0?'on-time':'scheduled')}</td>
+                    <td><button class="btn btn-outline" style="padding:5px 12px;font-size:12px;" onclick="openBookModal()">Book</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ── CONGESTION ──────────────────────────────────────────────────
+    function renderCongestion() {
+      const el = document.getElementById('congestionList');
+      const data = [
+        { road:'N1 near Nandoni Dam', level:'Heavy', impact:'15–20 min delay on Route 3', color:'#dc2626' },
+        { road:'Thohoyandou CBD – R524', level:'Moderate', impact:'5–10 min delay on Routes 1 & 2', color:'#d97706' },
+        { road:'Elim Hospital Road', level:'Clear', impact:'No delays expected', color:'#16a34a' },
+      ];
+      el.innerHTML = data.map(d => `
+        <div class="alert-card" style="border-left-color:${d.color};">
+          <div class="alert-icon"></div>
+          <div class="alert-body">
+            <h4>${d.road}</h4>
+            <p>Traffic: <strong style="color:${d.color}">${d.level}</strong> — ${d.impact}</p>
+          </div>
+        </div>`).join('');
+    }
+
+    // ── MY TRIPS ──────────────────────────────────────────────────
+    function renderMyTrips() {
+      const el = document.getElementById('myTripsContent');
+      if (!myTickets.length) {
+        el.innerHTML = `
+          <div style="text-align:center;padding:60px 20px;color:#9ca3af;">
+            <div style="font-size:48px;margin-bottom:16px;">🎫</div>
+            <h3 style="font-family:'Outfit',sans-serif;margin-bottom:8px;color:#374151;">No trips yet</h3>
+            <p style="margin-bottom:20px;">Book your first ticket to get started</p>
+            <button class="btn btn-primary" onclick="openBookModal()">Book a Ticket</button>
+          </div>`;
+        return;
+      }
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ref</th><th>Route</th><th>Destination</th><th>Date</th><th>Time</th><th>Seats</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              ${myTickets.map(t=>`
+                <tr>
+                  <td><strong>${t.ref}</strong></td>
+                  <td>${t.route_name||'—'}</td>
+                  <td>${t.destination||'—'}</td>
+                  <td>${t.dep_date}</td>
+                  <td>${t.dep_time}</td>
+                  <td>${t.seats}</td>
+                  <td>${TBS.getStatusBadge(t.status==='confirmed'?'on-time':t.status==='cancelled'?'inactive':'departed')}</td>
+                  <td>${t.status==='confirmed'?`<button class="btn btn-danger" style="font-size:12px;" onclick="cancelTicket(${t.id})">Cancel</button>`:''}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    async function cancelTicket(id) {
+      if (!confirm('Cancel this ticket?')) return;
+      try {
+        await TBS.cancelTicket(id);
+        const t = await TBS.getTickets(); myTickets = t.data;
+        renderMyTrips();
+        document.getElementById('myTicketCount').textContent = myTickets.length;
+        TBS.toast('Ticket cancelled and seats released','warning');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    // ── BOOKING ──────────────────────────────────────────────────
+    function populateBookModal() {
+      const sel = document.getElementById('bookRoute');
+      sel.innerHTML = '<option value="">— Choose a route —</option>' +
+        routes.map(r=>`<option value="${r.id}">${r.name} → ${r.destination}</option>`).join('');
+      document.getElementById('bookDate').value = new Date().toISOString().split('T')[0];
+      sel.addEventListener('change', () => {
+        const r = routes.find(x=>x.id==sel.value);
+        const timeSel = document.getElementById('bookTime');
+        const times = r ? (() => { try { return JSON.parse(r.dep_times); } catch(e) { return [r.dep_times]; } })() : [];
+        timeSel.innerHTML = times.length ? times.map(t=>`<option>${t}</option>`).join('') : '<option>— Select route first —</option>';
+      });
+    }
+
+    function openBookModal(busId) {
+      document.getElementById('bookModal').classList.add('open');
+      if (busId) {
+        const bus = buses.find(b=>b.id===busId);
+        if (bus) {
+          const route = routes.find(r=>r.name===bus.route_name);
+          if (route) document.getElementById('bookRoute').value = route.id;
+        }
+      }
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    async function confirmBooking() {
+      const routeId = document.getElementById('bookRoute').value;
+      const date    = document.getElementById('bookDate').value;
+      const time    = document.getElementById('bookTime').value;
+      const seats   = parseInt(document.getElementById('bookSeats').value) || 1;
+      if (!routeId || !date || !time) { TBS.toast('Please fill all fields','error'); return; }
+
+      // Find a bus for this route
+      const bus = buses.find(b=>b.available_seats >= seats);
+      if (!bus) { TBS.toast('No buses available with enough seats','error'); return; }
+
+      try {
+        await TBS.bookTicket({ busId: bus.id, routeId: parseInt(routeId), depDate: date, depTime: time, seats });
+        const [t, b2] = await Promise.all([TBS.getTickets(), TBS.getAvailableBuses()]);
+        myTickets = t.data; buses = b2.data;
+        closeModal('bookModal');
+        document.getElementById('myTicketCount').textContent = myTickets.length;
+        renderMyTrips(); renderBuses();
+        TBS.toast('Booking confirmed! 🎫', 'success');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    // ── TABS ─────────────────────────────────────────────────────
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+      document.getElementById('tab-'+name)?.classList.add('active');
+      document.getElementById('content-'+name)?.classList.add('active');
+    }
+
+    function toggleNotifications() { switchTab('alerts'); }
+  </script>
+</body>
+</html>

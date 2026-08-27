@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register – Thohoyandou Bus System</title>
+  <link rel="stylesheet" href="../css/login.css" />
+  <style>
+    .login-right { width: 480px; }
+    .login-card  { max-width: 410px; }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT: Thohoyandou Big Pot image -->
+  <div class="login-left">
+    <div class="brand">
+      <div class="brand-logo">🚌</div>
+      <div class="brand-text">
+        <h2>Thohoyandou Bus System</h2>
+        <span>Limpopo Public Transport</span>
+      </div>
+    </div>
+    <div class="left-tagline">
+      <h1>Track. Travel.<br/>Stay Informed.</h1>
+      <p>Know exactly where your bus is, when it arrives, and get alerts before it leaves.</p>
+    </div>
+  </div>
+
+  <!-- RIGHT: Registration form -->
+  <div class="login-right">
+    <div class="login-card">
+      <a href="../index.html" class="back-link">← Back to Login</a>
+      <h2>Create Account</h2>
+      <p class="subtitle">Register as Admin, Driver, or Passenger</p>
+
+      <!-- Role Selector -->
+      <div class="role-selector">
+        <button class="role-btn" id="reg-role-admin" onclick="selectRegRole('admin')">
+          <span class="role-icon"></span>
+          <span class="role-name">ADMIN</span>
+        </button>
+        <button class="role-btn" id="reg-role-driver" onclick="selectRegRole('driver')">
+          <span class="role-icon"></span>
+          <span class="role-name">DRIVER</span>
+        </button>
+        <button class="role-btn active" id="reg-role-passenger" onclick="selectRegRole('passenger')">
+          <span class="role-icon"></span>
+          <span class="role-name">PASSENGERs</span>
+        </button>
+      </div>
+
+      <form id="registerForm" onsubmit="handleRegister(event)">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" class="form-control" id="regFirstName" placeholder="First name" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" class="form-control" id="regLastName" placeholder="Last name" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" class="form-control" id="regEmail" placeholder="your@email.com" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" class="form-control" id="regPhone" placeholder="+27        " />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <input type="password" class="form-control" id="regPassword" placeholder="Min 6 characters" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password *</label>
+            <input type="password" class="form-control" id="regConfirm" placeholder="Repeat password" required />
+          </div>
+        </div>
+
+        <div id="regError"   class="error-msg"   style="display:none;"></div>
+        <div id="regSuccess" class="success-msg" style="display:none;"></div>
+
+        <button type="submit" class="login-btn" id="regBtn">
+          <span id="regBtnText">Create Passenger Account</span>
+        </button>
+      </form>
+
+      <div class="signup-link">Already have an account? <a href="../index.html">Login here</a></div>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script>
+    let selectedRegRole = 'passenger';
+
+    function selectRegRole(role) {
+      selectedRegRole = role;
+      document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('reg-role-' + role).classList.add('active');
+      const names = { admin: 'Admin', driver: 'Driver', passenger: 'Passenger' };
+      document.getElementById('regBtnText').textContent = 'Create ' + names[role] + ' Account';
+      document.getElementById('regError').style.display   = 'none';
+      document.getElementById('regSuccess').style.display = 'none';
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('regError');
+      const sucEl = document.getElementById('regSuccess');
+      errEl.style.display = 'none';
+      sucEl.style.display = 'none';
+
+      const firstName = document.getElementById('regFirstName').value.trim();
+      const lastName  = document.getElementById('regLastName').value.trim();
+      const email     = document.getElementById('regEmail').value.trim();
+      const phone     = document.getElementById('regPhone').value.trim();
+      const password  = document.getElementById('regPassword').value;
+      const confirm   = document.getElementById('regConfirm').value;
+
+      if (password.length < 6) {
+        errEl.textContent = 'Password must be at least 6 characters.';
+        errEl.style.display = 'block'; return;
+      }
+      if (password !== confirm) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.style.display = 'block'; return;
+      }
+
+      const btn = document.getElementById('regBtn');
+      btn.innerHTML = '<span>Creating account...</span>';
+      btn.disabled = true;
+      btn.style.opacity = '0.8';
+
+      const result = await TBS.registerUser({
+        firstName, lastName, email, password, phone,
+        role: selectedRegRole,
+        license: 'N/A',
+        shift:   'N/A',
+      });
+
+      if (!result.ok) {
+        errEl.textContent   = result.msg || 'Registration failed. Please try again.';
+        errEl.style.display = 'block';
+        const roleName = selectedRegRole.charAt(0).toUpperCase() + selectedRegRole.slice(1);
+        btn.innerHTML   = '<span id="regBtnText">Create ' + roleName + ' Account</span>';
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        return;
+      }
+
+      sucEl.textContent   = 'Account created successfully! Redirecting to login...';
+      sucEl.style.display = 'block';
+      btn.innerHTML = '<span>✅ Registered!</span>';
+      setTimeout(() => { window.location.href = '../index.html'; }, 2000);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Dashboard – Thohoyandou Bus System</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+  <div id="navbarMount"></div>
+
+  <!-- HERO -->
+  <div class="hero-banner">
+    <div class="hero-content">
+      <h1 id="heroWelcome">Welcome back, Driver!</h1>
+      <p id="heroSubtitle">Your route assignments and shift information</p>
+    </div>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-container">
+    <button class="tab-btn active" id="tab-myroute" onclick="switchTab('myroute')">My Route</button>
+    <button class="tab-btn" id="tab-schedule" onclick="switchTab('schedule')">Today's Schedule</button>
+    <button class="tab-btn" id="tab-report" onclick="switchTab('report')">Report Issue</button>
+    <button class="tab-btn" id="tab-profile" onclick="switchTab('profile')">My Profile</button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- MY ROUTE -->
+    <div class="tab-content active" id="content-myroute">
+      <div class="page-header">
+        <div><h2>My Current Assignment</h2><p>Route and bus details for your shift</p></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-success" onclick="startTrip()">▶ Start Trip</button>
+          <button class="btn btn-danger" onclick="endTrip()">■ End Trip</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+        <div class="bus-card" id="routeCard">
+          <p style="color:#9ca3af;padding:16px;">Loading assignment...</p>
+        </div>
+
+        <div class="bus-card">
+          <h3 style="font-family:'Outfit',sans-serif;font-size:15px;margin-bottom:14px;">Today's Stops</h3>
+          <div id="stopsTimeline"></div>
+        </div>
+      </div>
+
+      <div class="map-container">
+        <div class="map-header">
+          <h3>🗺️ My Current Position – Route 1</h3>
+          <span class="status-badge badge-on-time">On Route</span>
+        </div>
+        <div class="map-area">
+          <div class="bus-marker" style="left:45%;top:45%;">
+            <div class="bus-marker-label">B001 – You</div>🚌
+          </div>
+          <div class="map-placeholder-text">
+            <div class="map-icon" style="margin-top:60px;">📍</div>
+            <p>Your position is being tracked via GPS</p>
+            <p style="font-size:12px;color:#9ca3af;margin-top:6px;">Connect Google Maps API for full live map</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="tab-content" id="content-schedule">
+      <div class="page-header">
+        <div><h2>Today's Schedule</h2><p>All trips for your shift today</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Trip</th><th>Route</th><th>Departure</th><th>ETA</th><th>Passengers</th><th>Status</th><th></th></tr></thead>
+          <tbody id="driverScheduleTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORT ISSUE -->
+    <div class="tab-content" id="content-report">
+      <div class="page-header">
+        <div><h2>Report an Issue</h2><p>Notify admin about delays, breakdowns or traffic</p></div>
+      </div>
+      <div style="max-width:560px;background:white;border:1px solid #e5e7eb;border-radius:16px;padding:28px;">
+        <div class="form-group">
+          <label class="form-label">Issue Type</label>
+          <select class="form-control" id="issueType">
+            <option>Delayed – Traffic</option>
+            <option>Delayed – Passenger Issue</option>
+            <option>Breakdown – Engine</option>
+            <option>Breakdown – Tyre</option>
+            <option>Accident</option>
+            <option>Road Closure</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input type="text" class="form-control" id="issueLocation" placeholder="Where did this happen?" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" id="issueDesc" rows="4" placeholder="Describe the issue in detail..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Estimated Delay (minutes)</label>
+            <input type="number" class="form-control" id="issueDelay" placeholder="e.g. 20" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Time of Incident</label>
+            <input type="time" class="form-control" id="issueTime" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="submitIssue()">⚠️ Submit Report to Admin</button>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+<div class="tab-content" id="content-profile">
+  <div class="page-header">
+    <div><h2>My Profile</h2><p>Your driver information and work record</p></div>
+  </div>
+  <div id="profileCard">Loading...</div>
+</div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="../js/data.js"></script>
+  <script>
+    const session = TBS.requireAuth('driver');
+    document.getElementById('navbarMount').innerHTML = TBS.navbar('driver','Driver Dashboard');
+    document.getElementById('heroWelcome').textContent = `Welcome back, ${session.firstName}!`;
+    document.getElementById('heroSubtitle').textContent =
+      `Logged in at ${session.loginTimeFormatted} · ${session.loginDateFormatted}`;
+
+    document.getElementById('issueTime').value = new Date().toTimeString().slice(0,5);
+
+    // ── STATE ──────────────────────────────────────────────────────
+    let myBus = null, myRoute = null, allRoutes = [];
+
+    // ── INIT ──────────────────────────────────────────────────────
+    // ── INIT ──────────────────────────────────────────────────────
+    let driverRes = null;
+
+    async function init() {
+      try {
+        const [dr, routesRes] = await Promise.all([
+          TBS.getDriver(session.id),
+          TBS.getRoutes(),
+        ]);
+        driverRes = dr;
+        const driverData = driverRes.data || {};
+        allRoutes = routesRes.data || [];
+
+        if (driverData.profile?.busId) {
+          const busRes = await TBS.getBus(driverData.profile.busId);
+          myBus = busRes.data;
+          myRoute = allRoutes.find(r => r.name === myBus?.route_name) || allRoutes[0];
+        }
+      } catch(e) {
+        // Driver may not have a profile yet — show empty state
+      }
+
+      const profile = driverRes?.data || {};
+
+      const stops = myRoute ? (Array.isArray(myRoute.stops) ? myRoute.stops : (() => { try { return JSON.parse(myRoute.stops); } catch(e) { return [myRoute.stops]; } })()) : ['Thohoyandou Terminal','Shoprite Hub','University','Thavhani Mall'];
+      const times = myRoute ? (Array.isArray(myRoute.dep_times) ? myRoute.dep_times : (() => { try { return JSON.parse(myRoute.dep_times); } catch(e) { return [myRoute.dep_times]; } })()) : ['06:00','08:00','10:30','13:00','15:30'];
+
+      document.getElementById('heroStats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon">🚌</div><div class="stat-value">${myBus?.id||'—'}</div><div class="stat-label">My Bus</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${myBus?.route_name||'—'}</div><div class="stat-label">My Route</div></div>
+        <div class="stat-card"><div class="stat-icon"> </div><div class="stat-value">${times[0]||'—'}</div><div class="stat-label">First Departure</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${myBus?.available_seats??'—'}</div><div class="stat-label">Seats Available</div></div>
+      `;
+
+      // ── ROUTE INFO ──────────────────────────────────────────────
+      document.getElementById('routeCard').innerHTML = `
+        <div class="bus-card-header">
+          <div class="bus-identity">
+            <div class="bus-icon-wrap">🚌</div>
+            <div>
+              <h3>${myBus?.route_name||'Not Assigned'}</h3>
+              <div class="bus-dest">📍 ${myBus?.destination||'—'}</div>
+            </div>
+          </div>
+          ${myBus ? TBS.getStatusBadge(myBus.status) : '<span class="status-badge">No Bus</span>'}
+        </div>
+        <div class="bus-details-grid">
+          <div class="bus-detail"><span class="detail-label">Bus ID:</span><span class="detail-value">${myBus?.id||'—'}</span></div>
+          <div class="bus-detail"><span class="detail-label">Seats:</span><span class="detail-value">${myBus?.available_seats??'—'}/${myBus?.total_seats??'—'}</span></div>
+          <div class="bus-detail"><span class="detail-label">Mileage:</span><span class="detail-value">${myBus?.mileage?myBus.mileage.toLocaleString()+' km':'—'}</span></div>
+          <div class="bus-detail"><span class="detail-label">Next Maint:</span><span class="detail-value">${myBus?.next_maintenance||'—'}</span></div>
+        </div>
+        <div class="bus-card-actions">
+          <button class="btn btn-outline" onclick="switchTab('report')">⚠️ Report Issue</button>
+        </div>`;
+
+      // ── PROFILE CARD ─────────────────────────────────────────────
+      document.getElementById('profileCard').innerHTML = `
+        <div style="display:flex;gap:32px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:280px;background:white;border:1px solid #e5e7eb;border-radius:16px;padding:28px;">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;">
+              <div style="width:64px;height:64px;background:#1a56db;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:white;">
+                ${session.firstName.charAt(0)}
+              </div>
+              <div>
+                <h3 style="font-family:'Outfit',sans-serif;font-size:18px;font-weight:700;">${session.firstName} ${session.lastName}</h3>
+                <p style="color:#6b7280;font-size:13px;">Professional Driver · ${profile.profile?.licenseNo || '—'}</p>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #f3f4f6;padding-bottom:10px;">
+                <span style="color:#6b7280;">Phone:</span><span style="font-weight:500;">${profile.phone || '—'}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #f3f4f6;padding-bottom:10px;">
+                <span style="color:#6b7280;">Email:</span><span style="font-weight:500;">${profile.email || session.email}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #f3f4f6;padding-bottom:10px;">
+                <span style="color:#6b7280;">License:</span><span style="font-weight:500;">${profile.profile?.licenseNo || '—'}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #f3f4f6;padding-bottom:10px;">
+                <span style="color:#6b7280;">Shift:</span><span style="font-weight:500;">${profile.profile?.shift || '—'}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:14px;">
+                <span style="color:#6b7280;">Assigned Bus:</span>
+                <span style="font-weight:500;">${myBus ? myBus.id + ' – ' + myBus.route_name : '—'}</span>
+              </div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:280px;background:white;border:1px solid #e5e7eb;border-radius:16px;padding:28px;">
+            <h4 style="font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;margin-bottom:20px;">This Week's Stats</h4>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;background:#f9fafb;border-radius:10px;padding:14px 16px;">
+                <span style="font-size:14px;color:#374151;">Trips Completed</span><span style="font-size:18px;font-weight:700;">14</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;background:#f9fafb;border-radius:10px;padding:14px 16px;">
+                <span style="font-size:14px;color:#374151;">On-Time Rate</span><span style="font-size:18px;font-weight:700;color:#16a34a;">92%</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;background:#f9fafb;border-radius:10px;padding:14px 16px;">
+                <span style="font-size:14px;color:#374151;">Passengers Carried</span><span style="font-size:18px;font-weight:700;">287</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;background:#f9fafb;border-radius:10px;padding:14px 16px;">
+                <span style="font-size:14px;color:#374151;">Issues Reported</span><span style="font-size:18px;font-weight:700;color:#d97706;">1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // ── STOPS TIMELINE ──────────────────────────────────────────
+      const timeline = document.getElementById('stopsTimeline');
+      timeline.innerHTML = stops.map((s,i) => `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:${i<stops.length-1?'8':'0'}px;">
+          <div style="width:28px;height:28px;background:${i===1?'#1a56db':'#e5e7eb'};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:${i===1?'white':'#6b7280'};flex-shrink:0;">${i===1?'▶':i<1?'✓':'○'}</div>
+          <div>
+            <div style="font-size:14px;font-weight:${i===1?'600':'400'};color:${i===1?'#111827':'#6b7280'};">${s}</div>
+            ${i===1?'<div style="font-size:12px;color:#1a56db;">Current Location</div>':''}
+          </div>
+        </div>
+        ${i<stops.length-1?'<div style="width:2px;height:12px;background:#e5e7eb;margin-left:13px;"></div>':''}`
+      ).join('');
+
+      // ── SCHEDULE TABLE ──────────────────────────────────────────
+      const tbody = document.getElementById('driverScheduleTable');
+      tbody.innerHTML = times.map((dep, i) => {
+        const [h, m] = dep.split(':').map(Number);
+        const etaMin = h * 60 + m + (myRoute?.duration_min || 45);
+        const eta = `${String(Math.floor(etaMin/60)).padStart(2,'0')}:${String(etaMin%60).padStart(2,'0')}`;
+        const now = new Date();
+        const depMin = h * 60 + m;
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const status = depMin < nowMin - 45 ? 'departed' : depMin < nowMin ? 'on-time' : 'scheduled';
+        return `
+          <tr>
+            <td><strong>Trip ${i+1}</strong></td>
+            <td>${myBus?.route_name||'—'} – ${myBus?.destination||'—'}</td>
+            <td>${dep}</td><td>${eta}</td>
+            <td>${status==='departed'?'—':'—'}</td>
+            <td>${TBS.getStatusBadge(status)}</td>
+            <td>${status==='on-time'?`<button class="btn btn-success" style="font-size:12px;" onclick="startTrip()">▶ Start</button>`:''}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    init();
+
+    function startTrip() { TBS.toast('Trip started – GPS tracking active', 'success'); }
+    function endTrip()   { TBS.toast('Trip ended – data saved', 'success'); }
+
+    async function submitIssue() {
+      const type = document.getElementById('issueType').value;
+      const loc  = document.getElementById('issueLocation').value.trim();
+      const desc = document.getElementById('issueDesc').value.trim();
+      if (!desc) { TBS.toast('Please describe the issue','error'); return; }
+      if (!myBus) { TBS.toast('You are not assigned to a bus yet','error'); return; }
+      try {
+        await TBS.reportTrouble({ busId: myBus.id, type: type.split(' –')[0], message: `Driver Report: ${desc}. Location: ${loc||'N/A'}`, location: loc });
+        TBS.toast('Issue reported to admin successfully', 'success');
+        document.getElementById('issueDesc').value = '';
+        document.getElementById('issueLocation').value = '';
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+      document.getElementById('tab-'+name)?.classList.add('active');
+      document.getElementById('content-'+name)?.classList.add('active');
+    }
+
+    function toggleNotifications() { switchTab('report'); }
+  </script>
+</body>
+</html>

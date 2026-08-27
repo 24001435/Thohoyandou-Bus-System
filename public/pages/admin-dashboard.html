@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – Thohoyandou Bus System</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+  <div id="navbarMount"></div>
+
+  <!-- HERO -->
+  <div class="hero-banner">
+    <div class="hero-content">
+      <h1 id="heroWelcome">Welcome back, Admin!</h1>
+      <p id="heroSubtitle">Manage your fleet and operations efficiently</p>
+    </div>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-container">
+    <button class="tab-btn active" id="tab-allbuses" onclick="switchTab('allbuses')">All Buses</button>
+    <button class="tab-btn" id="tab-maintenance" onclick="switchTab('maintenance')">
+      Maintenance Alerts <span class="tab-badge">${}</span>
+    </button>
+    <button class="tab-btn" id="tab-drivers" onclick="switchTab('drivers')">Driver Management</button>
+    <button class="tab-btn" id="tab-routes" onclick="switchTab('routes')">Routes & Schedules</button>
+    <button class="tab-btn" id="tab-trouble" onclick="switchTab('trouble')">Trouble Alerts</button>
+    <button class="tab-btn" id="tab-reports" onclick="switchTab('reports')">Reports</button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- ALL BUSES -->
+    <div class="tab-content active" id="content-allbuses">
+      <div class="page-header">
+        <div><h2>Fleet Management</h2><p>All buses and their current status</p></div>
+        <button class="btn btn-primary" onclick="openModal('addBusModal')">+ Add New Bus</button>
+      </div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search by route, destination, or bus ID..." oninput="filterAdminBuses(this.value)" />
+      </div>
+      <div class="buses-grid" id="adminBusesGrid"></div>
+    </div>
+
+    <!-- MAINTENANCE -->
+    <div class="tab-content" id="content-maintenance">
+      <div class="page-header">
+        <div><h2>Maintenance Alerts</h2><p>Buses due for service or flagged for repair</p></div>
+        <button class="btn btn-primary" onclick="openModal('addMaintenanceModal')">+ Log Maintenance</button>
+      </div>
+      <div id="maintenanceList"></div>
+      <div style="margin-top:24px;">
+        <h3 style="font-family:'Outfit',sans-serif;font-size:16px;margin-bottom:12px;">Maintenance History</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Bus ID</th><th>Route</th><th>Type</th><th>Date</th><th>Mileage</th><th>Status</th></tr></thead>
+            <tbody id="maintenanceTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRIVERS -->
+    <div class="tab-content" id="content-drivers">
+      <div class="page-header">
+        <div><h2>Driver Management</h2><p>Assign drivers, manage shifts and contacts</p></div>
+        <button class="btn btn-primary" onclick="openModal('addDriverModal')">+ Add Driver</button>
+      </div>
+      <div class="buses-grid" id="driversGrid"></div>
+    </div>
+
+    <!-- ROUTES -->
+    <div class="tab-content" id="content-routes">
+      <div class="page-header">
+        <div><h2>Routes & Schedules</h2><p>Manage bus routes and departure timetables</p></div>
+        <button class="btn btn-primary" onclick="openModal('addRouteModal')">+ Add Route</button>
+      </div>
+      <div id="routesContent"></div>
+    </div>
+
+    <!-- TROUBLE ALERTS -->
+    <div class="tab-content" id="content-trouble">
+      <div class="page-header">
+        <div><h2>Trouble Alerts</h2><p>Delays, breakdowns, and route issues</p></div>
+        <button class="btn btn-primary" onclick="openModal('addTroubleModal')">+ Report Trouble</button>
+      </div>
+      <div id="troubleList"></div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="tab-content" id="content-reports">
+      <div class="page-header">
+        <div><h2>Reports</h2><p>Generate operational reports</p></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;" id="reportsGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- ── MODALS ────────────────────────────────────────── -->
+
+  <!-- ADD BUS -->
+  <div class="modal-overlay" id="addBusModal">
+    <div class="modal">
+      <div class="modal-header"><h3>🚌 Add New Bus</h3><button class="modal-close" onclick="closeModal('addBusModal')">✕</button></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Bus ID</label><input class="form-control" id="newBusId" placeholder="e.g. B006" /></div>
+        <div class="form-group"><label class="form-label">Route</label><select class="form-control" id="newBusRoute"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Mileage (km)</label><input type="number" class="form-control" id="newBusMileage" placeholder="0" /></div>
+        <div class="form-group"><label class="form-label">Capacity (seats)</label><input type="number" class="form-control" id="newBusCapacity" value="45" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Next Maintenance Date</label><input type="date" class="form-control" id="newBusMaint" /></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('addBusModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addBus()">Add Bus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSIGN DRIVER MODAL -->
+  <div class="modal-overlay" id="assignDriverModal">
+    <div class="modal">
+      <div class="modal-header"><h3>👤 Assign Driver</h3><button class="modal-close" onclick="closeModal('assignDriverModal')">✕</button></div>
+      <input type="hidden" id="assignBusId" />
+      <div class="form-group"><label class="form-label">Select Driver</label><select class="form-control" id="assignDriverSelect"></select></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('assignDriverModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmAssignDriver()">Assign Driver</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD DRIVER -->
+  <div class="modal-overlay" id="addDriverModal">
+    <div class="modal">
+      <div class="modal-header"><h3>🧑‍✈️ Add Driver</h3><button class="modal-close" onclick="closeModal('addDriverModal')">✕</button></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" id="dName" placeholder="Full name" /></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" id="dPhone" placeholder="07X XXX XXXX" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="dEmail" placeholder="email@tbs.co.za" /></div>
+        <div class="form-group"><label class="form-label">License No.</label><input class="form-control" id="dLicense" placeholder="PDP-YYYY-XXX" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Shift</label>
+        <select class="form-control" id="dShift">
+          <option>Morning (05:00–13:00)</option>
+          <option>Afternoon (13:00–21:00)</option>
+          <option>Night (21:00–05:00)</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('addDriverModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addDriver()">Add Driver</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ROUTE -->
+  <div class="modal-overlay" id="addRouteModal">
+    <div class="modal">
+      <div class="modal-header"><h3>🛣️ Add Route</h3><button class="modal-close" onclick="closeModal('addRouteModal')">✕</button></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Route Name</label><input class="form-control" id="rName" placeholder="e.g. Route 6" /></div>
+        <div class="form-group"><label class="form-label">Destination</label><input class="form-control" id="rDest" placeholder="e.g. Vuwani" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Stops (comma-separated)</label><input class="form-control" id="rStops" placeholder="Terminal, Stop A, Stop B, Destination" /></div>
+      <div class="form-group"><label class="form-label">Departure Times (comma-separated)</label><input class="form-control" id="rTimes" placeholder="06:00, 09:00, 12:00, 15:00" /></div>
+      <div class="form-group"><label class="form-label">Estimated Duration</label><input class="form-control" id="rDuration" placeholder="e.g. 45 min" /></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('addRouteModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addRoute()">Add Route</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TROUBLE -->
+  <div class="modal-overlay" id="addTroubleModal">
+    <div class="modal">
+      <div class="modal-header"><h3>⚠️ Report Trouble</h3><button class="modal-close" onclick="closeModal('addTroubleModal')">✕</button></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Bus</label><select class="form-control" id="tBus"></select></div>
+        <div class="form-group"><label class="form-label">Type</label>
+          <select class="form-control" id="tType">
+            <option>Delayed</option><option>Breakdown</option><option>Congestion</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" id="tDesc" rows="3" placeholder="Describe the issue..."></textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('addTroubleModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addTrouble()">Submit Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD MAINTENANCE -->
+  <div class="modal-overlay" id="addMaintenanceModal">
+    <div class="modal">
+      <div class="modal-header"><h3>🔧 Log Maintenance</h3><button class="modal-close" onclick="closeModal('addMaintenanceModal')">✕</button></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Bus</label><select class="form-control" id="mBus"></select></div>
+        <div class="form-group"><label class="form-label">Type</label>
+          <select class="form-control" id="mType">
+            <option>Oil Change</option><option>Brake Inspection</option><option>Tyre Replacement</option>
+            <option>Engine Service</option><option>Full Service</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-control" id="mDate" /></div>
+        <div class="form-group"><label class="form-label">Mileage at Service</label><input type="number" class="form-control" id="mMileage" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Severity</label><select class="form-control" id="mSeverity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div><div class="form-group"><label class="form-label">Notes</label><textarea class="form-control" id="mNotes" rows="2"></textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('addMaintenanceModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="logMaintenance()">Log Maintenance</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="../js/data.js"></script>
+  <script>
+    const session = TBS.requireAuth('admin');
+    document.getElementById('navbarMount').innerHTML = TBS.navbar('admin','Admin Dashboard');
+    document.getElementById('heroWelcome').textContent = `Welcome back, ${session.firstName}!`;
+    document.getElementById('heroSubtitle').textContent =
+      `Logged in at ${session.loginTimeFormatted} · ${session.loginDateFormatted}`;
+
+    // ── STATE (populated by init) ──────────────────────────────────
+    let buses = [], routes = [], drivers = [], maintenance = [], troubles = [];
+
+    // ── INIT ──────────────────────────────────────────────────────
+    async function init() {
+      try {
+        const [b, r, d, m, t] = await Promise.all([
+          TBS.getBuses(),
+          TBS.getRoutes(),
+          TBS.getDrivers(),
+          TBS.getMaintenance(),
+          TBS.getTroubles(),
+        ]);
+        buses       = b.data || [];
+        routes      = r.data || [];
+        drivers     = d.data || [];
+        maintenance = m.data || [];
+        troubles    = t.data || [];
+      } catch (e) {
+        TBS.toast('Failed to load data: ' + e.message, 'error');
+      }
+
+      const alerts = maintenance.filter(m => !m.resolved);
+
+      document.getElementById('heroStats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon">🚌</div><div class="stat-value" id="totalBusesStat">${buses.length}</div><div class="stat-label">Total Buses</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value" id="activeBusesStat">${buses.filter(b=>b.status==='active'||b.status==='on-route').length}</div><div class="stat-label">Active Buses</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${alerts.length}</div><div class="stat-label">Maintenance Alerts</div></div>
+        <div class="stat-card"><div class="stat-icon"></div><div class="stat-value">${drivers.length}</div><div class="stat-label">Drivers</div></div>
+      `;
+
+      document.getElementById('tab-maintenance').innerHTML =
+        `Maintenance Alerts <span class="tab-badge">${alerts.length}</span>`;
+
+      renderAdminBuses();
+      renderMaintenance();
+      renderDrivers();
+      renderRoutes();
+      renderTrouble();
+      renderReports();
+      populateModals();
+    }
+
+    init();
+
+    // ── BUSES ──────────────────────────────────────────────────────
+    function renderAdminBuses(filter='') {
+      const grid = document.getElementById('adminBusesGrid');
+      const list = buses.filter(b =>
+        (b.route_name||'').toLowerCase().includes(filter.toLowerCase()) ||
+        (b.destination||'').toLowerCase().includes(filter.toLowerCase()) ||
+        b.id.toLowerCase().includes(filter.toLowerCase())
+      );
+      if (!list.length) { grid.innerHTML = '<p style="color:#9ca3af;font-size:14px;padding:24px;">No buses found.</p>'; return; }
+      grid.innerHTML = list.map(b => `
+        <div class="bus-card">
+          <div class="bus-card-header">
+            <div class="bus-identity">
+              <div class="bus-icon-wrap">🚌</div>
+              <div><h3>${b.route_name}</h3><div class="bus-dest">📍 ${b.destination}</div></div>
+            </div>
+            ${TBS.getStatusBadge(b.status)}
+          </div>
+          <div class="bus-details-grid">
+            <div class="bus-detail"><span class="detail-label">Bus ID:</span><span class="detail-value">${b.id}</span></div>
+            <div class="bus-detail"><span class="detail-label">Driver:</span><span class="detail-value">${b.driver_name||'Not Assigned'}</span></div>
+            <div class="bus-detail"><span class="detail-label">Seats:</span><span class="detail-value">${b.available_seats}/${b.total_seats}</span></div>
+            <div class="bus-detail"><span class="detail-label">Mileage:</span><span class="detail-value">${(b.mileage||0).toLocaleString()} km</span></div>
+            <div class="bus-detail"><span class="detail-label">Next Maintenance:</span><span class="detail-value">${b.next_maintenance||'—'}</span></div>
+          </div>
+          <div class="bus-card-actions">
+            <button class="btn btn-outline" onclick="openAssignDriver('${b.id}')">👤 ${b.driver_id?'Reassign':'Assign'} Driver</button>
+            <button class="btn btn-outline" onclick="openMaintenanceForBus('${b.id}')">🔧 Maintenance</button>
+            <button class="btn btn-danger" onclick="removeBus('${b.id}')">🗑</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function filterAdminBuses(v) { renderAdminBuses(v); }
+
+    function openAssignDriver(busId) {
+      document.getElementById('assignBusId').value = busId;
+      const sel = document.getElementById('assignDriverSelect');
+     sel.innerHTML = drivers.map(d=>`<option value="${d.id}">${d.firstName} ${d.lastName} (${d.profile?.shift||'No shift'})</option>`).join('');
+      openModal('assignDriverModal');
+    }
+
+    async function confirmAssignDriver() {
+      const busId = document.getElementById('assignBusId').value;
+      const driverId = parseInt(document.getElementById('assignDriverSelect').value);
+      try {
+        await TBS.assignDriver(busId, driverId);
+        TBS.toast('Driver assigned successfully', 'success');
+        closeModal('assignDriverModal');
+        const b = await TBS.getBuses(); buses = b.data;
+        renderAdminBuses(); renderDrivers();
+        document.getElementById('totalBusesStat').textContent = buses.length;
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    async function removeBus(id) {
+      if (!confirm(`Remove bus ${id}?`)) return;
+      try {
+        await TBS.deleteBus(id);
+        const b = await TBS.getBuses(); buses = b.data;
+        renderAdminBuses();
+        document.getElementById('totalBusesStat').textContent = buses.length;
+        TBS.toast(`Bus ${id} removed`,'warning');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    function openMaintenanceForBus(busId) {
+      document.getElementById('mBus').value = busId;
+      openModal('addMaintenanceModal');
+    }
+
+    // ── MAINTENANCE ─────────────────────────────────────────────────
+    function renderMaintenance() {
+      const list = document.getElementById('maintenanceList');
+      const alerts = maintenance.filter(m => !m.resolved);
+      const sevColor = { high:'#dc2626', medium:'#d97706', low:'#16a34a' };
+      list.innerHTML = alerts.length ? alerts.map(a => `
+        <div class="alert-card alert-danger" style="border-left-color:${sevColor[a.severity]||'#d97706'};">
+          <div class="alert-icon"></div>
+          <div class="alert-body" style="flex:1;">
+            <h4>${a.type} – ${a.bus_id}</h4>
+            <p>${a.description||'No description'}</p>
+            <div class="alert-time">Date: ${a.service_date} · Mileage: ${(a.mileage_at||0).toLocaleString()} km</div>
+          </div>
+          <button class="btn btn-outline" style="font-size:12px;" onclick="resolveMaintenance(${a.id})">✓ Resolve</button>
+        </div>`).join('') : '<p style="color:#9ca3af;padding:16px;">No unresolved maintenance alerts.</p>';
+
+      const tbody = document.getElementById('maintenanceTable');
+      tbody.innerHTML = maintenance.length ? maintenance.map(m=>`
+        <tr>
+          <td><strong>${m.bus_id}</strong></td><td>${m.type}</td>
+          <td>${m.service_date}</td><td>${(m.mileage_at||0).toLocaleString()} km</td>
+          <td>${m.severity}</td>
+          <td>${TBS.getStatusBadge(m.resolved?'active':'maintenance')}</td>
+        </tr>`).join('') :
+        `<tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:24px;">No maintenance records yet.</td></tr>`;
+    }
+
+    async function resolveMaintenance(id) {
+      try {
+        await TBS.resolveMaintenance(id);
+        const m = await TBS.getMaintenance(); maintenance = m.data;
+        renderMaintenance();
+        TBS.toast('Maintenance resolved','success');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    // ── DRIVERS ─────────────────────────────────────────────────────
+    function renderDrivers() {
+      const grid = document.getElementById('driversGrid');
+      if (!drivers.length) { grid.innerHTML = '<p style="color:#9ca3af;padding:16px;">No drivers registered yet.</p>'; return; }
+      grid.innerHTML = drivers.map(d => {
+        const assignedBus = buses.find(b=>b.driver_id===d.id);
+        return `
+        <div class="driver-card">
+          <div class="driver-avatar">${(d.first_name||'?').charAt(0)}</div>
+          <div class="driver-info" style="flex:1;">
+          <h4>${d.firstName} ${d.lastName}</h4>
+          <div class="driver-meta">📞 ${d.phone||'—'} · ✉️ ${d.email}</div>
+            <div class="driver-shift">
+              ${assignedBus ? `<span class="shift-tag" style="background:#dcfce7;color:#16a34a;">🚌 ${assignedBus.route_name}</span>` : '<span class="shift-tag" style="background:#f3f4f6;color:#6b7280;">No Bus Assigned</span>'}
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-outline" style="font-size:12px;" onclick="openAssignDriver('')">Assign Bus</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ── ROUTES ─────────────────────────────────────────────────────
+    function renderRoutes() {
+      const el = document.getElementById('routesContent');
+      if (!routes.length) { el.innerHTML = '<p style="color:#9ca3af;padding:16px;">No routes added yet. Click "+ Add Route" to create one.</p>'; return; }
+      el.innerHTML = routes.map(r => {
+        const stops = (() => { try { return JSON.parse(r.stops); } catch(e) { return [r.stops]; } })();
+        const times = (() => { try { return JSON.parse(r.dep_times); } catch(e) { return [r.dep_times]; } })();
+        return `
+        <div style="margin-bottom:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <h3 style="font-family:'Outfit',sans-serif;font-size:16px;">${r.name} <span style="font-size:13px;color:#6b7280;font-weight:400;">→ ${r.destination} · ${r.duration_min} min</span></h3>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-danger" style="font-size:12px;" onclick="removeRoute(${r.id})">🗑</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Stops</th><th>Departure Times</th></tr></thead>
+              <tbody><tr>
+                <td style="font-size:13px;color:#6b7280;">${stops.join(' → ')}</td>
+                <td style="font-size:13px;">${times.join(', ')}</td>
+              </tr></tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function removeRoute(id) {
+      if (!confirm('Remove this route?')) return;
+      try {
+        await TBS.deleteRoute(id);
+        const r = await TBS.getRoutes(); routes = r.data;
+        renderRoutes(); populateModals();
+        TBS.toast('Route removed','warning');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    // ── TROUBLE ─────────────────────────────────────────────────────
+    function renderTrouble() {
+      const el = document.getElementById('troubleList');
+      const active = troubles.filter(t => !t.resolved);
+      const typeColor = { Delayed:'#d97706', Breakdown:'#dc2626', Congestion:'#2563eb', Other:'#6b7280' };
+      el.innerHTML = active.length ? active.map(a => `
+        <div class="alert-card" style="border-left-color:${typeColor[a.type]||'#d97706'};">
+          <div class="alert-icon">${a.type==='Breakdown'?'🔴':a.type==='Congestion'?'':'⚠️'}</div>
+          <div class="alert-body" style="flex:1;">
+            <h4>${a.type} – Bus ${a.bus_id}</h4>
+            <p>${a.message}</p>
+            ${a.location ? `<div class="alert-time">📍 ${a.location}</div>` : ''}
+            <div class="alert-time">${a.created_at}</div>
+          </div>
+          <button class="btn btn-success" style="font-size:12px;" onclick="resolveTrouble(${a.id})">✓ Resolve</button>
+        </div>`).join('') : '<p style="color:#9ca3af;font-size:14px;padding:16px;">No active trouble alerts.</p>';
+    }
+
+    async function resolveTrouble(id) {
+      try {
+        await TBS.resolveTrouble(id);
+        const t = await TBS.getTroubles(); troubles = t.data;
+        renderTrouble();
+        TBS.toast('Alert resolved','success');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    // ── REPORTS ─────────────────────────────────────────────────────
+    function renderReports() {
+      const grid = document.getElementById('reportsGrid');
+      const reports = [
+        { icon:'', title:'Bus Report', desc:'Fleet status, mileage, and availability', fn:'fleet' },
+        { icon:'', title:'Driver Report', desc:'Driver assignments and shifts', fn:'drivers' },
+        { icon:'', title:'Schedule Report', desc:'All routes and departure timetables', fn:'tickets' },
+        { icon:'', title:'Maintenance Report', desc:'Service history and upcoming maintenance', fn:'maintenance' },
+        { icon:'', title:'Trouble Report', desc:'Delays, breakdowns, and incidents', fn:'troubles' },
+        { icon:'', title:'Booking Report', desc:'Ticket sales and passenger statistics', fn:'tickets' },
+      ];
+      grid.innerHTML = reports.map(r => `
+        <div class="report-card" onclick="generateReport('${r.title}','${r.fn}')">
+          <div class="report-icon">${r.icon}</div>
+          <h4>${r.title}</h4>
+          <p>${r.desc}</p>
+          <button class="btn btn-primary" style="margin-top:16px;width:100%;">Generate Report</button>
+        </div>`).join('');
+    }
+
+    async function generateReport(name, fn) {
+      TBS.toast(`Loading ${name}...`, 'success');
+      try {
+        let data;
+        if (fn === 'fleet')        data = await TBS.reportFleet();
+        else if (fn === 'drivers') data = await TBS.reportDrivers();
+        else if (fn === 'maintenance') data = await TBS.reportMaintenance();
+        else if (fn === 'troubles')    data = await TBS.reportTroubles();
+        else                           data = await TBS.reportTickets();
+
+        // Show report in a simple overlay
+        const win = window.open('','_blank','width=800,height=600');
+        win.document.write(`<html><head><title>${name}</title>
+          <style>body{font-family:sans-serif;padding:24px;}table{width:100%;border-collapse:collapse;}
+          th,td{border:1px solid #ddd;padding:10px;text-align:left;}th{background:#f3f4f6;}</style></head>
+          <body><h2>${name}</h2><pre style="white-space:pre-wrap;">${JSON.stringify(data.data||data, null, 2)}</pre></body></html>`);
+      } catch(e) { TBS.toast('Report failed: '+e.message,'error'); }
+    }
+
+    // ── ADD ACTIONS ─────────────────────────────────────────────────
+    async function addBus() {
+      const id = document.getElementById('newBusId').value.trim();
+      const routeId = document.getElementById('newBusRoute').value;
+      const mileage = parseInt(document.getElementById('newBusMileage').value) || 0;
+      const maint = document.getElementById('newBusMaint').value;
+      const capacity = parseInt(document.getElementById('newBusCapacity').value) || 45;
+      if (!id || !routeId) { TBS.toast('Please fill all required fields','error'); return; }
+      const route = routes.find(r=>r.id==routeId);
+      try {
+        await TBS.addBus({ id, routeName: route?.name||id, destination: route?.destination||'', totalSeats: capacity, mileage, nextMaintenance: maint||null });
+        const b = await TBS.getBuses(); buses = b.data;
+        closeModal('addBusModal');
+        renderAdminBuses(); populateModals();
+        document.getElementById('totalBusesStat').textContent = buses.length;
+        TBS.toast(`Bus ${id} added!`, 'success');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    async function addRoute() {
+      const name = document.getElementById('rName').value.trim();
+      const dest = document.getElementById('rDest').value.trim();
+      const stops = document.getElementById('rStops').value.split(',').map(s=>s.trim()).filter(Boolean);
+      const times = document.getElementById('rTimes').value.split(',').map(t=>t.trim()).filter(Boolean);
+      const dur   = parseInt(document.getElementById('rDuration').value) || 0;
+      if (!name || !dest || !stops.length || !times.length) { TBS.toast('Please fill all fields','error'); return; }
+      try {
+        await TBS.addRoute({ name, destination: dest, stops, depTimes: times, durationMin: dur || 1 });
+        const r = await TBS.getRoutes(); routes = r.data;
+        closeModal('addRouteModal');
+        renderRoutes(); populateModals();
+        TBS.toast(`${name} added`, 'success');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    async function addTrouble() {
+      const busId = document.getElementById('tBus').value;
+      const type  = document.getElementById('tType').value;
+      const desc  = document.getElementById('tDesc').value.trim();
+      if (!desc) { TBS.toast('Please describe the issue','error'); return; }
+      try {
+        await TBS.reportTrouble({ busId, type, message: desc });
+        const t = await TBS.getTroubles(); troubles = t.data;
+        closeModal('addTroubleModal');
+        renderTrouble();
+        TBS.toast(`Trouble alert submitted`, 'warning');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    async function logMaintenance() {
+      const busId   = document.getElementById('mBus').value;
+      const type    = document.getElementById('mType').value;
+      const date    = document.getElementById('mDate').value;
+      const mileage = parseInt(document.getElementById('mMileage').value) || 0;
+      const notes   = document.getElementById('mNotes').value;
+      const sev     = document.getElementById('mSeverity')?.value || 'medium';
+      if (!busId || !date) { TBS.toast('Please fill required fields','error'); return; }
+      try {
+        await TBS.logMaintenance({ busId, type, serviceDate: date, mileageAt: mileage, description: notes, severity: sev });
+        const m = await TBS.getMaintenance(); maintenance = m.data;
+        closeModal('addMaintenanceModal');
+        renderMaintenance(); renderAdminBuses();
+        TBS.toast(`Maintenance logged for ${busId}`, 'success');
+      } catch(e) { TBS.toast(e.message,'error'); }
+    }
+
+    // ── POPULATE MODALS ─────────────────────────────────────────────
+    function populateModals() {
+      const routeSel = document.getElementById('newBusRoute');
+      routeSel.innerHTML = '<option value="">— Select route —</option>' +
+        routes.map(r=>`<option value="${r.id}">${r.name} → ${r.destination}</option>`).join('');
+
+      ['tBus','mBus'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        sel.innerHTML = buses.map(b=>`<option value="${b.id}">${b.id} – ${b.route_name}</option>`).join('');
+      });
+
+      document.getElementById('mDate').value = new Date().toISOString().split('T')[0];
+    }
+
+    // ── TABS ─────────────────────────────────────────────────────
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+      document.getElementById('tab-'+name)?.classList.add('active');
+      document.getElementById('content-'+name)?.classList.add('active');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function toggleNotifications() { switchTab('maintenance'); }
+  </script>
+</body>
+</html>
